@@ -13,3 +13,25 @@ There are several reasons for this:
  * I believe that anyone should be able to anonymize their Bitcoins if they want to. While there might also be interest from people with bad intentions, we cannot deny that sometimes people might want to anonymously donate money to controversial destinations (think about Wikileaks, the Tor Project, human rights activists, etc). This project aims to provide an easy way for those projects (or people) to let their donors send them money anonymously. 
 
 There are, however, some projects are too small to provide proper anonymization. To tackle this issue, pools will be able to be public or private; any pool will benefit from more people using that pool, so there is an incentive to make your pool public. From that point on, the internet should be able to take care of launching public pools itself, and as such, resolve any trust issues.
+
+# Requirements
+
+Here we list some (non-)obvious requirements of the project:
+
+## Must
+* the grade of anonymization greatly depends upon the size of the pool -- this should be transparent, and anonymization should be rejected if the pool is too small (in other words: the pool will enter an 'idle' state as long as not enough transactions are enqueued to provide the desired level of anonymization);
+* redundancy should be provided in case of failure; we are dealing with actual financial data, so losing data (or money) is simply not an option. This could be done either via a redundant storage backend, or using a distributed consensus protocol, or maybe even storing transactions in a blockchain;
+* things should be as secure as possible -- nodes should communicate in a secure protocol, the API should require oauth-like authentication, etc; minimize the attack surface on the obvious parts;
+
+## Should
+* installation should be as easy as possible for 80% of the people; that means, installation via .deb or .rpm is preferred, and a zero-configuration install;
+
+## Could
+* pools could join each other to make one big pool; this has great implications on the security and availability, so only should be considered at a (very) late stage (how do you know if another pool is trusted and doesn't use malicious software? what happens when a pool goes down?)
+
+## Won't
+* the person running the service will most likely be able to access the running wallet data; it is assumed this service is ran by a provider that already accepts or pays out the money of the person that likes to anonymize his bitcoins, so there is no big incentive in providing additional encryption on top of this. Since we need to be able to send bitcoins at-will from the wallets we manage, we need full access to these wallets (managed by bitcoind), and as such it might be impossible to completely hide the wallets from the system operator.
+
+# Design
+
+# Implementation

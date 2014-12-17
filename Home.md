@@ -22,7 +22,7 @@ Here we list some (non-)obvious requirements of the project:
 * the grade of anonymization greatly depends upon the size of the pool -- this should be transparent, and anonymization should be rejected if the pool is too small (in other words: the pool will enter an 'idle' state as long as not enough transactions are enqueued to provide the desired level of anonymization);
 * redundancy should be provided in case of failure; we are dealing with actual financial data, so losing data (or money) is simply not an option. This could be done either via a redundant storage backend, or using a distributed consensus protocol, or maybe even storing transactions in a blockchain;
 * things should be as secure as possible -- nodes should communicate in a secure protocol, the API should require oauth-like authentication, etc; minimize the attack surface on the obvious parts;
-* private communication between redundant bitgloomd nodes should be secure -- there is an obvious incentive to hack our software, and we should make it impossible to MITM, preferably using public/private key authentication between the nodes (or SSL certificate verification). 
+* private communication between redundant bitgloomd nodes should be secure -- there is an obvious incentive to hack our software, and we should make it impossible to MITM, preferably using public/private key authentication / SSL certificates.
 
 ## Should
 * installation should be as easy as possible for 80% of the people; that means, installation via .deb or .rpm is preferred, and a zero-configuration install (configuration happens using an admin interface of bitgloomd, not via arcane config files).
@@ -40,6 +40,11 @@ Here we list some (non-)obvious requirements of the project:
 
 # Design
 
-The philosophy should be to only implement those parts that do not yet exist, and do re-use parts that do exist. For example, the private communication between bitgloomd nodes is assumed to be secured using a firewall, and we're not adding our own security layer on top of it. 
+The bitgloom service consists of several components:
+
+ * an api that communicates with bitcoind;
+ * a component that keeps track of all accepted transactions and how they will be handled;
+ * a distributed consensus service in which private communication between the bitgloomd nodes is handled;
+ * a publicly exposed REST API which clients use to communicate to bitgloomd
 
 # Implementation

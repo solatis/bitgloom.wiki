@@ -24,14 +24,18 @@ Here we list some (non-)obvious requirements of the project:
 * things should be as secure as possible -- nodes should communicate in a secure protocol, the API should require oauth-like authentication, etc; minimize the attack surface on the obvious parts;
 
 ## Should
-* installation should be as easy as possible for 80% of the people; that means, installation via .deb or .rpm is preferred, and a zero-configuration install;
+* installation should be as easy as possible for 80% of the people; that means, installation via .deb or .rpm is preferred, and a zero-configuration install (configuration happens using an admin interface of bitgloomd, not via arcane config files).
+* when the operator is running his install in an insecure way, we should detect it and either reject operation or have the operator very specifically acknowledge the issue (for example, if bitgloomd's private ports are publicly accessible, we should detect this and reject operation as long as this issue exists). The reason this project exists is to prevent people from reinventing the wheel and running and insecure implementation -- as such, we should make it as difficult as possible to run an insecure implementation. I like to stress out that this is different than trusting the operator: we *trust* the operator to be good, since for an operator it's always possible to fiddle with the storage backend, try to reverse-engineer the protocol and connect malicious software to it, etcetera -- protecting against those forms of insecurity is too big a task at the point of writing this. So, while we trust the operator to have good intentions, we should not trust the operator to be very smart (of course i am not talking about you).
 
 ## Could
 * pools could join each other to make one big pool; this has great implications on the security and availability, so only should be considered at a (very) late stage (how do you know if another pool is trusted and doesn't use malicious software? what happens when a pool goes down?)
+* public bitgloom nodes could be able to broadcast their existence to a public listing of anonymization nodes, perhaps even broadcasting data about the volume of transactions they process (and as such allows third-party to assess the level of anonymity they provide).
 
 ## Won't
 * the person running the service will most likely be able to access the running wallet data; it is assumed this service is ran by a provider that already accepts or pays out the money of the person that likes to anonymize his bitcoins, so there is no big incentive in providing additional encryption on top of this. Since we need to be able to send bitcoins at-will from the wallets we manage, we need full access to these wallets (managed by bitcoind), and as such it might be impossible to completely hide the wallets from the system operator.
 
 # Design
+
+The philosophy should be to only implement those parts that do not yet exist, and do re-use 
 
 # Implementation

@@ -22,11 +22,14 @@ Here we list some (non-)obvious requirements of the project:
 * the grade of anonymization greatly depends upon the size of the pool -- this should be transparent, and anonymization should be rejected if the pool is too small (in other words: the pool will enter an 'idle' state as long as not enough transactions are enqueued to provide the desired level of anonymization);
 * redundancy should be provided in case of failure; we are dealing with actual financial data, so losing data (or money) is simply not an option. This could be done either via a redundant storage backend, or using a distributed consensus protocol, or maybe even storing transactions in a blockchain;
 * things should be as secure as possible -- nodes should communicate in a secure protocol, the API should require oauth-like authentication, etc; minimize the attack surface on the obvious parts;
+* private communication between redundant bitgloomd nodes should be secure -- there is an obvious incentive to hack our software, and we should make it impossible to MITM, preferably using public/private key authentication between the nodes (or SSL certificate verification). 
 
 ## Should
 * installation should be as easy as possible for 80% of the people; that means, installation via .deb or .rpm is preferred, and a zero-configuration install (configuration happens using an admin interface of bitgloomd, not via arcane config files).
 * when the operator is running his install in an insecure way, we should detect it and either reject operation or have the operator very specifically acknowledge the issue (for example, if bitgloomd's private ports are publicly accessible, we should detect this and reject operation as long as this issue exists). The reason this project exists is to prevent people from reinventing the wheel and running and insecure implementation -- as such, we should make it as difficult as possible to run an insecure implementation. I like to stress out that this is different than trusting the operator: we *trust* the operator to be good, since for an operator it's always possible to fiddle with the storage backend, try to reverse-engineer the protocol and connect malicious software to it, etcetera -- protecting against those forms of insecurity is too big a task at the point of writing this. So, while we trust the operator to have good intentions, we should not trust the operator to be very smart (of course i am not talking about you).
 * there are costs involved in running a bitgloom node: the (possible) transaction fees, running the servers, etc. Operators should be able to push a certain percentage of all profits into their own wallets.
+* the API should be as simple as possible, RESTful, and preferably using JSON;
+* client APIs should be provided for the most popular languages -- this could, however, also be a community effort. In any case, the protocol should be clearly defined.
 
 ## Could
 * pools could join each other to make one big pool; this has great implications on the security and availability, so only should be considered at a (very) late stage (how do you know if another pool is trusted and doesn't use malicious software? what happens when a pool goes down?)
@@ -37,6 +40,6 @@ Here we list some (non-)obvious requirements of the project:
 
 # Design
 
-The philosophy should be to only implement those parts that do not yet exist, and do re-use 
+The philosophy should be to only implement those parts that do not yet exist, and do re-use parts that do exist. For example, the private communication between bitgloomd nodes is assumed to be secured using a firewall, and we're not adding our own security layer on top of it. 
 
 # Implementation

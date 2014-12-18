@@ -55,15 +55,28 @@ Components #1 and #2 are pretty straightforward; #3 and #4 are more difficult to
 
 There are several tradeoffs we should consider when choosing an anonymization algoritm:
 
- * The [https://en.wikipedia.org/wiki/Dining_cryptographers_problem](Dining Cryptographers) algorithm allows very strong anonymization, but is inefficient;
- * The [https://en.wikipedia.org/wiki/Crowds](Crowds) algorithm is a more efficient, but weaker anonymization algorithm;
- * [https://en.wikipedia.org/wiki/Mix_network](Mix Networks) keeps a strong anonymization algorithm, but only the link between sender and receiver are hidden.
+ * The [Dining Cryptographers](https://en.wikipedia.org/wiki/Dining_cryptographers_problem) algorithm allows very strong anonymization, but is inefficient;
+ * The [Crowds](https://en.wikipedia.org/wiki/Crowds) algorithm is a more efficient, but weaker anonymization algorithm;
+ * [Mix Networks](https://en.wikipedia.org/wiki/Mix_network) keeps a strong anonymization algorithm, but only the link between sender and receiver are hidden.
 
 Mix Networks seem most appropriate for our situation: it provides very strong anonymization, is efficient, and allows easy configuration. If (big if) we ever decide to allow pools of bitgloom nodes to join each other to create one big pool, we could use each node as a mixing layer, and we only need one honest mixing layer to provide strong anonymization. 
 
 ### Mix Network
 
-Since, with a mix network, a single honest mix is enough, and we assume the operator of a bitgloomd node to be honest, a so-called "cascading mix" is sufficient: that is, messages pass through all the mixes in fixed order, and a single honest mix is enough. Since
+Since, with a mix network, a single honest mix is enough, and we assume the operator of a bitgloomd node to be honest, a so-called "cascading mix" is sufficient: that is, messages pass through all the mixes in fixed order, and a single honest mix is enough. Since we trust that our bitgloomd operator is honest, a single mix is sufficient to hide the link between sender and receiver from a so-called traffic analysis attack (in our case, looking at the blockchain), as long as the pool of senders is big enough.
+
+There is are two other (active) attack surfaces with mix networks:
+
+1. we have to trust all the senders;
+2. (n - 1) attack, that is:
+  1. the attacker blocks all senders except Bob;
+  2. waits until the mix is flushed;
+  3. sends (n - 1) payments of his own;
+  4. recognizes his own payments, thus he infers Bob's recipient.
+
+As long as we do not support distributed, pooled bitgloomd nodes, the (n - 1) attack will not work (since that only works if a malicious node is part of the mixers).
+
+The problem that remains is that we have to trust all other senders. Since we always trust ourselves, the easy solution is to simply always include money of our own into the mix -- we can use the money collected from other transactions for this purpose. Furthermore, part of this is configurable: if
 
 ## Consensus protocol
 

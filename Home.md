@@ -30,7 +30,8 @@ Here we list some (non-)obvious requirements of the project:
 * when the operator is running his install in an insecure way, we should detect it and either reject operation or have the operator very specifically acknowledge the issue (for example, if bitgloomd's private ports are publicly accessible, we should detect this and reject operation as long as this issue exists). The reason this project exists is to prevent people from reinventing the wheel and running and insecure implementation -- as such, we should make it as difficult as possible to run an insecure implementation. I like to stress out that this is different than trusting the operator: we *trust* the operator to be good, since for an operator it's always possible to fiddle with the storage backend, try to reverse-engineer the protocol and connect malicious software to it, etcetera -- protecting against those forms of insecurity is too big a task at the point of writing this. So, while we trust the operator to have good intentions, we should not trust the operator to be very smart (of course i am not talking about you).
 * there are costs involved in running a bitgloom node: the (possible) transaction fees, running the servers, etc. Operators should be able to push a certain percentage of all profits into their own wallets.
 * the API should be as simple as possible, RESTful, and preferably using JSON;
-* client APIs should be provided for the most popular languages -- this could, however, also be a community effort. In any case, the protocol should be clearly defined.
+* client APIs should be provided for the most popular languages -- this could, however, also be a community effort. In any case, the protocol should be clearly defined;
+* validate our mixing algorithm using a model checker (for example, PRISM model checker)
 
 ## Could
 * pools could join each other to make one big pool; this has great implications on the security and availability, so only should be considered at a (very) late stage (how do you know if another pool is trusted and doesn't use malicious software? what happens when a pool goes down?) -- on the other hand, if we consider one bitgloom node as a part of a mixing proxy, using multiple nodes/proxies will greatly improve anonymization -- however, what do we do in case a message is lost? this problem might be too hard to tackle in the first release;
@@ -45,14 +46,24 @@ On a high level, the bitgloom service consists of several components:
 
 1. an api that communicates with bitcoind;
 2. a publicly exposed REST API which clients use to communicate to bitgloomd.
-3. a mixing service that anonymizes the bitcoin transactions;
-4. a distributed consensus service in which private communication between the bitgloomd nodes is handled -- specifically the communications will synchronize the state of the mixing service;
+3. a service that anonymizes the bitcoin transactions;
+4. a distributed consensus service in which private communication between the bitgloomd nodes is handled -- specifically the communications will synchronize the state of the mixing service and the pub/private keys to the bitcoin wallets;
 
 Components #1 and #2 are pretty straightforward; #3 and #4 are more difficult to solve, which I will document here.
 
-## Mixing service
+## Anonymization service
 
+There are several tradeoffs we should consider when choosing an anonymization algoritm:
 
+ * The [https://en.wikipedia.org/wiki/Dining_cryptographers_problem](Dining Cryptographers) algorithm allows very strong anonymization, but is inefficient;
+ * The [https://en.wikipedia.org/wiki/Crowds](Crowds) algorithm is a more efficient, but weaker anonymization algorithm;
+ * [https://en.wikipedia.org/wiki/Mix_network](Mix Networks) keeps a strong anonymization algorithm, but only the link between sender and receiver are hidden.
+
+Mix Networks seem most appropriate for our situation: it provides very strong anonymization, is efficient, and allows easy configuration. If (big if) we ever decide to allow pools of bitgloom nodes to join each other to create one big pool, we could use each node as a mixing layer, and we only need one honest mixing layer to provide strong anonymization. 
+
+### Mix Network
+
+Since, with a mix network, a single honest mix is enough, and we assume the operator of a bitgloomd node to be honest, a so-called "cascading mix" is sufficient: that is, messages pass through all the mixes in fixed order, and a single honest mix is enough. Since
 
 ## Consensus protocol
 
@@ -66,4 +77,3 @@ To reduce these risks, we should use SSL communications with certificate pinning
 The consensus protocol we will use is Raft -- Haskell has one Raft implementation, but it appears to be largely unmaintained, doesn't use secure communication, etcetera. We will most likely have to roll out our own implementation.
 
 # Implementation
-

@@ -63,7 +63,9 @@ Mix Networks seem most appropriate for our situation: it provides very strong an
 
 ### Mix Network
 
-Since, with a mix network, a single honest mix is enough, and we assume the operator of a bitgloomd node to be honest, a so-called "cascading mix" is sufficient: that is, messages pass through all the mixes in fixed order, and a single honest mix is enough. Since we trust that our bitgloomd operator is honest, a single mix is sufficient to hide the link between sender and receiver from a so-called traffic analysis attack (in our case, looking at the blockchain), as long as the pool of senders is big enough.
+Since, with a mix network, a single honest mix is enough, and we assume the operator of a bitgloomd node to be honest, a so-called "cascading mix" is sufficient: that is, messages pass through all the mixes in fixed order, and a single honest mix is enough. Since we trust that our bitgloomd operator is honest, a single mix should be sufficient to hide the link between sender and receiver from a so-called traffic analysis attack (in our case, looking at the blockchain), as long as the pool of senders is big enough. 
+
+However, since, in the land of Bitcoin, there would be no way to distinguish between a distributed pool or a pool with all nodes running on one server, what we will do is to *simulate* a pool of a certain size. Besides the obvious advantage that it will lay out the base framework might be ever want to go allow pools to join each other, it will make active attacks (where an attacker launches X payments of his own into the pool) much more difficult.
 
 There is are two other (active) attack surfaces with mix networks:
 
@@ -74,9 +76,19 @@ There is are two other (active) attack surfaces with mix networks:
   3. sends (n - 1) payments of his own;
   4. recognizes his own payments, thus he infers Bob's recipient.
 
-As long as we do not support distributed, pooled bitgloomd nodes, the (n - 1) attack will not work (since that only works if a malicious node is part of the mixers).
+As long as we do not support distributed, pooled bitgloomd nodes, the (n - 1) attack will not work (since that only works if a malicious node is part of the mixers). However, several papers cite various ways to mitigate these attacks, one of the more complex ones being a Continuous (or Stop-and-Go) Mix. We base the following design on the paper "TAXONOMY OF MIXES AND DUMMY TRAFFIC" by Diaz and Preneel:
 
-The problem that remains is that we have to trust all other senders. Since we always trust ourselves, the easy solution is to simply always include money of our own into the mix -- we can use the money collected from other transactions for this purpose. Furthermore, part of this is configurable: if
+ * We use a hybrid continuous and pooled mix: the mixing happens continuously, and we use several pools that perform the mixing (in other words: the mixing has several steps);
+ * Upon submission of a payment, the payment is split up in several chunks with a maximum chunk size;
+ * Each chunk is assigned a delay before entering the entry mix pool -- this delay is chosen from a random distribution;
+ * Each chunk has a path within the pool: each mixing node holds the message for a random time, in which the delay is chosen upon creation, and is also selected from a random distribution.
+
+In contrast to pooled mixes, this design has the advantage of being extremely hard to analyze: since there is no fixed period in which a mix is performed. We cite the paper by Diaz and Preneel:
+
+> Kesdogan et al. provide an anonymity study for the Stop-and-Go mix in [Kesdogan et al., 1998]. These calculations assume that the incoming traffic pattern can be approximated by a Poisson process. Real traffic arriving to a mix node in a network has been analyzed in [Diaz et al., 2004], and it has been found that the mix incoming traffic pattern is not Poisson and that it cannot be modeled by any known distribution, given that it is very unstable and unpredictable.
+
+In other words: traffic analysis is really hard, and only feasible when an attacker inserts his own traffic into the pool, which leads us to the remaining problem: we have to trust all other senders. Since we always trust ourselves, the easy solution is to simply always include money of our own into the mix: we can use the money collected from other transactions for this purpose. The paper by Diaz and Preneel describe a strategy of inserting dummy traffic into the mix:
+
 
 ## Consensus protocol
 

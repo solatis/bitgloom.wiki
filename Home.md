@@ -20,6 +20,7 @@ Here we list some (non-)obvious requirements of the project:
 
 ## Must
 * the grade of anonymization greatly depends upon the size of the pool -- this should be transparent, and anonymization should be rejected if the pool is too small (in other words: the pool will enter an 'idle' state as long as not enough transactions are enqueued to provide the desired level of anonymization);
+* anonymization should be resilient against corrupted users: a user should be able to claim plausible denyability that he or she was merely forwarding money (similar like onion routing) -- we can either use a crowds protocol or a mix network (it should prevent tagging of money and so-called N-1 attacks);
 * redundancy should be provided in case of failure; we are dealing with actual financial data, so losing data (or money) is simply not an option. This could be done either via a redundant storage backend, or using a distributed consensus protocol, or maybe even storing transactions in a blockchain;
 * things should be as secure as possible -- nodes should communicate in a secure protocol, the API should require oauth-like authentication, etc; minimize the attack surface on the obvious parts;
 * private communication between redundant bitgloomd nodes should be secure -- there is an obvious incentive to hack our software, and we should make it impossible to MITM, preferably using public/private key authentication / SSL certificates.
@@ -32,7 +33,7 @@ Here we list some (non-)obvious requirements of the project:
 * client APIs should be provided for the most popular languages -- this could, however, also be a community effort. In any case, the protocol should be clearly defined.
 
 ## Could
-* pools could join each other to make one big pool; this has great implications on the security and availability, so only should be considered at a (very) late stage (how do you know if another pool is trusted and doesn't use malicious software? what happens when a pool goes down?)
+* pools could join each other to make one big pool; this has great implications on the security and availability, so only should be considered at a (very) late stage (how do you know if another pool is trusted and doesn't use malicious software? what happens when a pool goes down?) -- on the other hand, if we consider one bitgloom node as a part of a mixing proxy, using multiple nodes/proxies will greatly improve anonymization -- however, what do we do in case a message is lost? this problem might be too hard to tackle in the first release;
 * public bitgloom nodes could be able to broadcast their existence to a public listing of anonymization nodes, perhaps even broadcasting data about the volume of transactions they process (and as such allows third-party to assess the level of anonymity they provide).
 
 ## Won't
@@ -40,11 +41,29 @@ Here we list some (non-)obvious requirements of the project:
 
 # Design
 
-The bitgloom service consists of several components:
+On a high level, the bitgloom service consists of several components:
 
- * an api that communicates with bitcoind;
- * a component that keeps track of all accepted transactions and how they will be handled;
- * a distributed consensus service in which private communication between the bitgloomd nodes is handled;
- * a publicly exposed REST API which clients use to communicate to bitgloomd
+1. an api that communicates with bitcoind;
+2. a publicly exposed REST API which clients use to communicate to bitgloomd.
+3. a mixing service that anonymizes the bitcoin transactions;
+4. a distributed consensus service in which private communication between the bitgloomd nodes is handled -- specifically the communications will synchronize the state of the mixing service;
+
+Components #1 and #2 are pretty straightforward; #3 and #4 are more difficult to solve, which I will document here.
+
+## Mixing service
+
+
+
+## Consensus protocol
+
+Since communication between multiple bitgloomd nodes should be private, and should be resilient against MITM attacks, we should consider two additional requirements on top of a normal consensus protocol:
+
+ * because of redundancy, multiple bitgloomd nodes in a pool can be hosted in multiple datacenters -- this opens up the possibility (or rather, increase risk of) of MITM attacks;
+ * just establishing a secure connection is not enough -- an evil node could set up a proxy that fakes a certificate.
+
+To reduce these risks, we should use SSL communications with certificate pinning: that is, preferably, all bitgloomd nodes should know each other's SSL certificate before even connecting with each other. This will require *some* configuration -- that is ok, since the only use case for this will be a distributed redundant service, in which case a lot of manual setup will be required anyway.
+
+The consensus protocol we will use is Raft -- Haskell has one Raft implementation, but it appears to be largely unmaintained, doesn't use secure communication, etcetera. We will most likely have to roll out our own implementation.
 
 # Implementation
+

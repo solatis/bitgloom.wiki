@@ -25,7 +25,7 @@ Here we list some (non-)obvious requirements of the project:
 * anonymization should be resilient against corrupted users: a user should be able to claim plausible denyability that he or she was merely forwarding money (similar like onion routing) -- we can either use a crowds protocol or a mix network (it should prevent tagging of money and so-called N-1 attacks);
 * redundancy should be provided in case of failure; we are dealing with actual financial data, so losing data (or money) is simply not an option. This could be done either via a redundant storage backend, or using a distributed consensus protocol, or maybe even storing transactions in a blockchain;
 * things should be as secure as possible -- nodes should communicate in a secure protocol, the API should require oauth-like authentication, etc; minimize the attack surface on the obvious parts;
-* private communication between redundant bitgloomd nodes should be secure -- there is an obvious incentive to hack our software, and we should make it impossible to MITM, preferably using public/private key authentication / SSL certificates.
+* private communication between redundant bitgloomd nodes should be secure -- there is an obvious incentive to hack our software (since bitcoin wallet private keys are synchronized between nodes!), and we should make it impossible to MITM, preferably using public/private key authentication / SSL certificates.
 
 ## Should
 * installation should be as easy as possible for 80% of the people; that means, installation via .deb or .rpm is preferred, and a zero-configuration install (configuration happens using an admin interface of bitgloomd, not via arcane config files).
@@ -160,7 +160,7 @@ Since dummies should look like real traffic, what should dummy transactions look
 Since communication between multiple bitgloomd nodes should be private, and should be resilient against MITM attacks, we should consider two additional requirements on top of a normal consensus protocol:
 
  * because of redundancy, multiple bitgloomd nodes in a pool can be hosted in multiple datacenters -- this opens up the possibility (or rather, increase risk of) of MITM attacks;
- * just establishing a secure connection is not enough -- an evil node could set up a proxy that fakes a certificate.
+ * just establishing a secure connection is not enough -- an evil man in the middle could set up a proxy that fakes a certificate.
 
 To reduce these risks, we should use SSL communications with certificate pinning: that is, preferably, all bitgloomd nodes should know each other's SSL certificate before even connecting with each other. This will require *some* configuration -- that is ok, since the only use case for this will be a distributed redundant service, in which case a lot of manual setup will be required anyway.
 

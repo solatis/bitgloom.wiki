@@ -165,5 +165,3 @@ Since communication between multiple bitgloomd nodes should be private, and shou
 To reduce these risks, we should use SSL communications with certificate pinning: that is, preferably, all bitgloomd nodes should know each other's SSL certificate before even connecting with each other. This will require *some* configuration -- that is ok, since the only use case for this will be a distributed redundant service, in which case a lot of manual setup will be required anyway.
 
 The consensus protocol we will use is Raft -- Haskell has one Raft implementation, but it appears to be largely unmaintained, doesn't use secure communication, etcetera. We will most likely have to roll out our own implementation.
-
-# Implementation

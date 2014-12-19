@@ -63,11 +63,29 @@ Mix Networks seem most appropriate for our situation: it provides very strong an
 
 ### Mix Network
 
-Since, with a mix network, a single honest mix is enough, and we assume the operator of a bitgloomd node to be honest, a so-called "cascading mix" is sufficient: that is, messages pass through all the mixes in fixed order, and a single honest mix is enough. Since we trust that our bitgloomd operator is honest, a single mix should be sufficient to hide the link between sender and receiver from a so-called traffic analysis attack (in our case, looking at the blockchain), as long as the pool of senders is big enough. 
+At a high level, we will consider three properties of a mix network:
+
+1. Whether or not we will use multiple layers of mixing (commonly referred to as "proxy layers");
+2. Whether or not we will use multi-payment bitcoin transactions;
+3. Whether or not multiple mixes are handled in one big "mix transaction", or mixes are performed in a continuous mode.
+
+#### Multiple mixing proxies
+
+Since, with a mix network, a single honest mix is enough, and we assume the operator of a bitgloomd node to be honest, a single so-called "cascading mix" is sufficient: that is, messages pass through all the mixes in fixed order, and a single honest mix is enough. Since we trust that our bitgloomd operator is honest, a single mix should be sufficient to hide the link between sender and receiver from a so-called traffic analysis attack (in our case, looking at the blockchain), as long as the pool of senders is big enough. 
 
 However, since, in the land of Bitcoin, there would be no way to distinguish between a distributed pool or a pool with all nodes running on one server, what we will do is to *simulate* a pool of a certain size. Besides the obvious advantage that it will lay out the base framework might be ever want to go allow pools to join each other, it will make active attacks (where an attacker launches X payments of his own into the pool) much more difficult.
 
-There is are two other (active) attack surfaces with mix networks:
+#### Multi-Payment transactions
+
+In Bitcoin, you can send many payments in one big transaction, which makes it hard to determine where a receiver's Bitcoins came from. It is tempting to think that this increases anonymity, because it will be harder to determine exactly where the money came from. However, this is not true: multi-payment transactions prove that all the sending wallets belong to the same entity, thus making it a lot more vulnerable to so-called traffic analysis: an attacker only needs to send out one payment to discover many other sender/receiver wallets!
+
+Thus, we will only send one payment in one transaction, which makes it a lot more difficult for an attacker to discover related transactions. 
+
+#### Mixing mode
+
+The traditional way of performing a mix is by either using a Time-based mix, a Threshold-based mix or a combination of those two: this ensures that there are always at least a certain amount of transactions going on in the mix, and make it less vulnerable to identify transactions based on timing attacks.
+
+There are two (active) attack surfaces with mix networks:
 
 1. we have to trust all the senders;
 2. (n - 1) attack, that is:
@@ -81,7 +99,9 @@ As long as we do not support distributed, pooled bitgloomd nodes, the (n - 1) at
  * We use a hybrid continuous and pooled mix: the mixing happens continuously, and we use several pools that perform the mixing (in other words: the mixing has several steps);
  * Upon submission of a payment, the payment is split up in several chunks with a maximum chunk size;
  * Each chunk is assigned a delay before entering the entry mix pool -- this delay is chosen from a random distribution;
- * Each chunk has a path within the pool: each mixing node holds the message for a random time, in which the delay is chosen upon creation, and is also selected from a random distribution.
+ * Each chunk has a path within the pool: each mixing node holds the message for a random time, in which the delay is chosen upon creation, and is also selected from a random distribution;
+ * The path of the chunk is chosen at random: this ensures that both exit payments and forwarding payments occur from the same wallets, thus making it more difficult to isolate receivers;
+ * The length of the chunk path should also be chosen from a random distribution, which improves the entropy.
 
 In contrast to pooled mixes, this design has the advantage of being extremely hard to analyze: since there is no fixed period in which a mix is performed. We cite the paper by Diaz and Preneel:
 
@@ -89,6 +109,7 @@ In contrast to pooled mixes, this design has the advantage of being extremely ha
 
 In other words: traffic analysis is really hard, and only feasible when an attacker inserts his own traffic into the pool, which leads us to the remaining problem: we have to trust all other senders. Since we always trust ourselves, the easy solution is to simply always include money of our own into the mix: we can use the money collected from other transactions for this purpose. The paper by Diaz and Preneel describe a strategy of inserting dummy traffic into the mix:
 
+#### Dummy traffic
 
 ## Consensus protocol
 

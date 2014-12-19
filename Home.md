@@ -69,7 +69,7 @@ At a high level, we will consider three properties of a mix network:
 
 1. Whether or not we will use multiple layers of mixing (commonly referred to as "proxy layers");
 2. Whether or not we will use multi-payment bitcoin transactions;
-3. Whether or not multiple mixes are handled in one big "mix transaction", or mixes are performed in a continuous mode.
+3. Whether or not we use a continuous or pool mixing mode.
 
 #### Multiple mixing proxies
 
@@ -85,7 +85,7 @@ Thus, we will only send one payment in one transaction, which makes it a lot mor
 
 #### Mixing mode
 
-The traditional way of performing a mix is by either using a Time-based mix, a Threshold-based mix or a combination of those two: this ensures that there are always at least a certain amount of transactions going on in the mix, and make it less vulnerable to identify transactions based on timing attacks.
+The traditional way of performing a mix is by either using a Pool-based mix: based on an implementation-defined trigger (usually a transaction or a time threshold, or a combination of those two) all transactions are mixed in a single run. The alternative way is to use a Continuous mixing mode, which I will elaborate on later.
 
 There are two (active) attack surfaces with mix networks:
 
@@ -98,7 +98,7 @@ There are two (active) attack surfaces with mix networks:
 
 As long as we do not support distributed, pooled bitgloomd nodes, the (n - 1) attack will not work (since that only works if a malicious node is part of the mixers). However, several papers cite various ways to mitigate these attacks, one of the more complex ones being a Continuous (or Stop-and-Go) Mix. We base the following design on the paper "TAXONOMY OF MIXES AND DUMMY TRAFFIC" by Diaz and Preneel:
 
- * We use a hybrid continuous and pooled mix: the mixing happens continuously, and we use several pools that perform the mixing (in other words: the mixing has several steps);
+ * We use a continuous proxied mix: the mixing happens continuously, and we use several proxy layers that perform the mixing (in other words: the mixing has several steps);
  * Upon submission of a payment, the payment is split up in several chunks with a maximum chunk size;
  * Each chunk is assigned a delay before entering the entry mix pool -- this delay is chosen from a random distribution;
  * Each chunk has a path within the pool: each mixing node holds the message for a random time, in which the delay is chosen upon creation, and is also selected from a random distribution;
@@ -109,9 +109,51 @@ In contrast to pooled mixes, this design has the advantage of being extremely ha
 
 > Kesdogan et al. provide an anonymity study for the Stop-and-Go mix in [Kesdogan et al., 1998]. These calculations assume that the incoming traffic pattern can be approximated by a Poisson process. Real traffic arriving to a mix node in a network has been analyzed in [Diaz et al., 2004], and it has been found that the mix incoming traffic pattern is not Poisson and that it cannot be modeled by any known distribution, given that it is very unstable and unpredictable.
 
-In other words: traffic analysis is really hard, and only feasible when an attacker inserts his own traffic into the pool, which leads us to the remaining problem: we have to trust all other senders. Since we always trust ourselves, the easy solution is to simply always include money of our own into the mix: we can use the money collected from other transactions for this purpose. The paper by Diaz and Preneel describe a strategy of inserting dummy traffic into the mix:
+Since we are sending a payment in chunks into the mix, we are using a deterministic mix (as opposed to a binomial mix): in a deterministic mix, there is a chance denoted by P(n) that a message is sent, and thus an attacker can not really know *exactly* the amount of transactions in the mix. In our case, this is comparable to the amount of chunks we divide a payment in: by choosing the amount of chunks from a random distribution, we essentially do the same thing as flipping a coin whether a message is sent or not.
+
+Thus, using these strategies, traffic analysis becomes really hard, and only feasible when an attacker inserts his own traffic into the pool, which leads us to the remaining problem: we have to trust all other senders. Since we always trust ourselves, the easy solution is to simply always include money of our own into the mix: we can use the money collected from other transactions for this purpose. The paper by Diaz and Preneel describe a strategy of inserting dummy traffic into the mix:
 
 #### Dummy traffic
+
+Our continuous mixing mode has a major advantage: we can use the strategy [proposed by Wei Dai in 1996](http://www.weidai.com/pipenet.txt), quoting the paper:
+
+> [..] the Pipenet system, a system in which the traffic is constant: the links between mixes are padded with dummy messages whenever the real traffic is not enough to fill them. This system provides not only anonymity, but also unobservability, since an observer of the network cannot tell whether there are real messages traveling in the network or not. Unfortunately, the system is not practical due to the enormous amount of resources it needs.
+
+Since I do not care about resources (hey, they are not mine, they are yours!), this solution at least deserves some exploration in our context: dummy traffic always has a cost, and it is important to find the right balance between anonymity and costs. 
+
+In our context, it is important to ask: what is constant traffic? Do we want the node administrator to configure the constant traffic? What will we do when more transactions are inserted into the mix than we allow for traffic, reject those transaction? Will that not make our system vulnerable to DDoS attacks, and *increase* the risk of (n-1) attacks (as in, the attacker sending exactly as many transactions into the mix that allows only for one other transaction to be executed, thus giving the attacker a clear picture of what other transactions are occurring) ? Since we want our dummy traffic to look like real traffic, what payment amounts do we use for the dummy traffic ?
+
+Although it makes our system slightly observable, I think using constant traffic is not a good solution, since it puts an arbitrary limit on our system that did not exist before, and thus makes our system more vulnerable for traffic analysis and denial of service attacks.
+
+##### Dummy insertion interval
+
+At this point, I think the best thing is to just stick with what other people have been doing: inserting dummy traffic according to one of the following three policies:
+
+1. the mixer generates a certain amount of dummy traffic every period of time, selecting their delay from a random distribution -- this is the approach taken by [Mixmaster](https://www.whonix.org/wiki/Mixmaster);
+2. always keep exactly N dummies inside, generating a new dummy whenever when a dummy is sent;
+3. the mixer decides whether to generate a dummy every period of time.
+
+I personally like the approach of the second option, since the only thing that is fixed is the amount of dummies inside the mix and is less vulnerable to timing attacks. The node operator can simply configure the amount of dummies he would like to have within his mix, which could even be dependent upon the average amount of transactions within his mix.
+
+##### Dummy insertion location
+
+There are two distinct places where we could insert dummies -- instead of repeating myself, I'm quoting:
+
+> Insertion in the Pool. With this technique, the mix inserts the dummies it generates for a round in the pool. These dummies are treated as real messages by the mix after being placed in the pool.
+
+> Insertion at the Output. If the mix is to insert the dummies at the output, then it adds the dummies to the batch of real messages taken from the pool. The mix does not modify the number of messages contained in the pool. 
+
+> The advantages and disadvantages of these two dummy insertion options have been discussed in [Diaz and Preneel, 2004]. Here, we summarize the conclusions presented in [Diaz and Preneel, 2004]:
+
+> * Inserting the dummies in the pool provides less anonymity and less delay that inserting them at the output;
+> * When dummies are inserted at the output, binomial mixes with a random dummy policy offer more protection against the attack than deterministic mixes;
+> * Inserting dummies in the pool protects deterministic mixes better than inserting them at the output when an attack is deployed.
+
+Remembering that we are using a deterministic mix, we follow the conclusion of this paper to send dummy traffic into the pool rather than only at the output.
+
+##### Dummy contents
+
+Since dummies should look like real traffic, what should dummy transactions look like? Well, of course: like real traffic (dummy!) Simply take a random sample from actual transactions inserted into the pool, and use those as dummies. Depending on the amount of dummy traffic we generate, this might require the node operator to have a (seriously) big amount of "spare money" in Bitcoins, but just like a Bitcoin Exchange's trust is often based on proving that they have a certain amount of money in their pockets as a reserve, the amount of dummy traffic (and as a consequence, the amount of BTC) a node operator uses gives more trust in an anonymization service.
 
 ## Consensus protocol
 

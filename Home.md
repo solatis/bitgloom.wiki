@@ -103,7 +103,7 @@ As long as we do not support distributed, pooled bitgloomd nodes, the (n - 1) at
  * Each chunk is assigned a delay before entering the entry mix pool -- this delay is chosen from a random distribution;
  * Each chunk has a path within the pool: each mixing node holds the message for a random time, in which the delay is chosen upon creation, and is also selected from a random distribution;
  * The path of the chunk is chosen at random: this ensures that both exit payments and forwarding payments occur from the same wallets, thus making it more difficult to isolate receivers;
- * The length of the chunk path should also be chosen from a random distribution, which improves the entropy.
+ * The length of the chunk path should also be chosen from a random distribution, which makes our mix a so-called deterministic mix (explained later).
 
 In contrast to pooled mixes, this design has the advantage of being extremely hard to analyze: since there is no fixed period in which a mix is performed. We cite the paper by Diaz and Preneel:
 
